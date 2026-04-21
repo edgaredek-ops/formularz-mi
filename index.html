@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Rejestr Faktur - MI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: #2e2e2e;
+      --accent: #f0a500;
+      --accent-dim: rgba(240,165,0,0.12);
+      --text: #f0ede8;
+      --text-muted: #7a7672;
+      --success: #3ecf8e;
+      --error: #e05a5a;
+      --warning: #f0c040;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      font-size: 16px;
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+      overflow-x: hidden;
+    }
+
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-logo {
+      width: 34px; height: 34px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 17px; color: #0f0f0f;
+      flex-shrink: 0;
+    }
+    .header-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 16px; text-transform: uppercase;
+      letter-spacing: 0.3px; line-height: 1;
+    }
+    .header-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .header-worker {
+      margin-left: auto;
+      background: var(--accent-dim);
+      border: 1px solid rgba(240,165,0,0.2);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 4px;
+    }
+    .tab {
+      flex: 1; padding: 12px 8px;
+      text-align: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 14px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .view { display: none; padding: 16px; max-width: 480px; margin: 0 auto; }
+    .view.active { display: block; }
+
+    .worker-screen {
+      display: none;
+      position: fixed; inset: 0;
+      background: var(--bg);
+      z-index: 50;
+      padding: 32px 20px 24px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .worker-screen.visible { display: flex; }
+    .worker-screen h2 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 28px;
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .worker-screen p { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+    .worker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 4px;
+    }
+    .worker-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 6px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 15px;
+      letter-spacing: 0.3px; text-transform: uppercase;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .worker-btn:active { background: var(--surface2); border-color: var(--accent); }
+    .worker-btn.other {
+      grid-column: span 3;
+      color: var(--accent);
+      border-color: rgba(240,165,0,0.3);
+      font-size: 14px;
+      padding: 10px;
+    }
+
+    .section-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 12px;
+    }
+    .field { margin-bottom: 12px; }
+    label {
+      display: block; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.8px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 5px;
+    }
+    label .req { color: var(--accent); margin-left: 2px; }
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif; font-size: 16px;
+      padding: 12px 13px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+      -webkit-appearance: none; appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); background: var(--surface2); }
+    input::placeholder { color: #404040; }
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '▾'; position: absolute; right: 13px; top: 50%;
+      transform: translateY(-50%); color: var(--text-muted);
+      pointer-events: none; font-size: 14px;
+    }
+    select option { background: #1a1a1a; color: var(--text); }
+    .input-suffix { position: relative; }
+    .input-suffix input { padding-right: 52px; }
+    .input-suffix::after {
+      content: 'PLN'; position: absolute; right: 13px; top: 50%;
+      transform: translateY(-50%); color: var(--text-muted);
+      font-size: 13px; font-weight: 600; letter-spacing: 0.5px;
+      pointer-events: none;
+    }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    .edit-banner {
+      display: none;
+      background: rgba(240,192,64,0.1);
+      border: 1px solid rgba(240,192,64,0.3);
+      border-radius: var(--radius);
+      padding: 10px 13px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--warning);
+    }
+    .edit-banner strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    .edit-banner.visible { display: block; }
+    .edit-id { font-size: 11px; color: var(--text-muted); font-family: monospace; }
+
+    .btn {
+      width: 100%; border: none; border-radius: var(--radius);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 18px; letter-spacing: 0.5px;
+      text-transform: uppercase; padding: 15px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-top: 6px;
+    }
+    .btn:active { opacity: 0.85; transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--accent); color: #0f0f0f; }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-top: 8px;
+    }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(15,15,15,0.3);
+      border-top-color: #0f0f0f;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn.loading .spinner { display: block; }
+    .btn.loading .btn-label { opacity: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .list-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .list-count { font-size: 13px; color: var(--text-muted); }
+    .refresh-btn {
+      background: none; border: none; color: var(--accent);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .record-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+    .record-card:active { background: var(--surface2); border-color: var(--accent); }
+    .record-card.edited { border-left: 3px solid var(--warning); }
+
+    .rc-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .rc-event {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 17px; line-height: 1.1;
+      flex: 1; margin-right: 8px;
+    }
+    .rc-amount {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 17px;
+      color: var(--accent); white-space: nowrap;
+    }
+    .rc-meta { font-size: 12px; color: var(--text-muted); }
+    .rc-id { font-size: 11px; color: #404040; font-family: monospace; margin-top: 4px; }
+    .rc-badge {
+      display: inline-block;
+      padding: 2px 7px; border-radius: 10px;
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.3px;
+      margin-top: 5px;
+    }
+    .badge-edited { background: rgba(240,192,64,0.12); color: var(--warning); font-size: 10px; }
+    .edit-arrow {
+      position: absolute; right: 12px; bottom: 12px;
+      color: var(--text-muted); font-size: 18px;
+    }
+
+    .empty-state {
+      text-align: center; padding: 48px 24px;
+      color: var(--text-muted);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    .loading-state {
+      text-align: center; padding: 40px;
+      color: var(--text-muted); font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 40px; padding: 11px 18px;
+      font-size: 14px; font-weight: 500; white-space: nowrap;
+      z-index: 100;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex; align-items: center; gap: 7px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error   { border-color: var(--error);   color: var(--error); }
+    .toast.warning { border-color: var(--warning);  color: var(--warning); }
+  </style>
+</head>
+<body>
+
+<div class="worker-screen" id="workerScreen">
+  <div class="header-logo" style="width:52px;height:52px;font-size:24px;margin-bottom:20px">MI</div>
+  <h2>Kim jesteś?</h2>
+  <p>Wybór zostanie zapamiętany na tym urządzeniu</p>
+  <div class="worker-grid">
+    <button class="worker-btn" onclick="setWorker('Marcin R')">Marcin R</button>
+    <button class="worker-btn" onclick="setWorker('Renata D')">Renata D</button>
+    <button class="worker-btn" onclick="setWorker('Mateusz Z')">Mateusz Z</button>
+    <button class="worker-btn" onclick="setWorker('Edgar T')">Edgar T</button>
+    <button class="worker-btn" onclick="setWorker('Zuzanna Z')">Zuzanna Z</button>
+    <button class="worker-btn" onclick="setWorker('Daniel W')">Daniel W</button>
+    <button class="worker-btn" onclick="setWorker('Mikołaj K')">Mikołaj K</button>
+    <button class="worker-btn" onclick="setWorker('Mateusz S')">Mateusz S</button>
+    <button class="worker-btn" onclick="setWorker('Mateusz D')">Mateusz D</button>
+    <button class="worker-btn" onclick="setWorker('Karol T')">Karol T</button>
+    <button class="worker-btn" onclick="setWorker('Bartek K')">Bartek K</button>
+    <button class="worker-btn" onclick="setWorker('Krzysztof K')">Krzysztof K</button>
+    <button class="worker-btn" onclick="setWorker('Adrian B')">Adrian B</button>
+    <button class="worker-btn" onclick="setWorker('Patryk S')">Patryk S</button>
+    <button class="worker-btn other" onclick="showCustomWorker()">＋ Inna osoba...</button>
+  </div>
+  <div id="customWorkerWrap" style="display:none; width:100%; margin-top:10px;">
+    <input type="text" id="customWorkerInput" placeholder="Wpisz imię i nazwisko" autocomplete="off"
+      style="background:var(--surface2); border:1px solid var(--accent); border-radius:var(--radius);
+             color:var(--text); font-family:Barlow,sans-serif; font-size:16px;
+             padding:13px 14px; outline:none; width:100%; margin-bottom:8px; box-sizing:border-box;">
+    <button class="worker-btn" style="width:100%;background:var(--accent);color:#0f0f0f;font-size:17px;padding:13px;" onclick="confirmCustomWorker()">Potwierdź</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-logo">MI</div>
+  <div>
+    <div class="header-title">Rejestr Faktur</div>
+    <div class="header-sub">Mistrzowie Imprez</div>
+  </div>
+  <div class="header-worker" id="headerWorker" onclick="changeWorker()">— zmień —</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tabForm" onclick="switchTab('form')">＋ Nowy wpis</div>
+  <div class="tab" id="tabList" onclick="switchTab('list')">Moje wpisy</div>
+</div>
+
+<div class="view active" id="viewForm">
+
+  <div class="edit-banner" id="editBanner">
+    <strong>✏️ Tryb edycji</strong>
+    Edytujesz istniejący rekord. Po zapisaniu ksiegowa zobaczy że był zmieniany.
+    <div class="edit-id" id="editIdDisplay"></div>
+  </div>
+
+  <p class="section-label">Faktura / Zakup</p>
+
+  <div class="field">
+    <label>Data zakupu <span class="req">*</span></label>
+    <input type="date" id="dataZakupu" required>
+  </div>
+
+  <div class="field">
+    <label>Pracownik <span class="req">*</span></label>
+    <div class="select-wrap">
+      <select id="pracownik" required onchange="handlePracownikChange(this)">
+        <option value="">— wybierz —</option>
+        <option value="Marcin R">Marcin R</option>
+        <option value="Renata D">Renata D</option>
+        <option value="Mateusz Z">Mateusz Z</option>
+        <option value="Edgar T">Edgar T</option>
+        <option value="Zuzanna Z">Zuzanna Z</option>
+        <option value="Daniel W">Daniel W</option>
+        <option value="Mikołaj K">Mikołaj K</option>
+        <option value="Mateusz S">Mateusz S</option>
+        <option value="Mateusz D">Mateusz D</option>
+        <option value="Karol T">Karol T</option>
+        <option value="Bartek K">Bartek K</option>
+        <option value="Krzysztof K">Krzysztof K</option>
+        <option value="Adrian B">Adrian B</option>
+        <option value="Patryk S">Patryk S</option>
+        <option value="__inna__">＋ Inna osoba...</option>
+      </select>
+    </div>
+    <div id="customPracownikWrap" style="display:none; margin-top:8px;">
+      <input type="text" id="customPracownikInput" placeholder="Wpisz imię i nazwisko"
+        autocomplete="off"
+        style="background:var(--surface); border:1px solid var(--accent); border-radius:var(--radius);
+               color:var(--text); font-family:Barlow,sans-serif; font-size:16px;
+               padding:12px 13px; outline:none; width:100%;">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Firma</label>
+    <input type="text" id="firma" placeholder="np. Sponsor Sp. z o.o." autocomplete="organization">
+  </div>
+
+  <hr class="divider">
+  <p class="section-label">Wydarzenie</p>
+
+  <div class="field">
+    <label>Impreza / Wydarzenie <span class="req">*</span></label>
+    <input type="text" id="imprezaWydarzenie" placeholder="np. Piknik Firmowy Kowalski" autocomplete="off">
+  </div>
+
+  <div class="field">
+    <label>Data wydarzenia</label>
+    <input type="date" id="dataWydarzenia">
+  </div>
+
+  <hr class="divider">
+  <p class="section-label">Finansowe</p>
+
+  <div class="field">
+    <label>Kwota brutto <span class="req">*</span></label>
+    <div class="input-suffix">
+      <input type="number" id="kwotaBrutto" placeholder="0.00" min="0" step="0.01" inputmode="decimal" required>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btnSubmit" onclick="submitForm()">
+    <div class="spinner"></div>
+    <span class="btn-label" id="submitLabel">Zapisz do rejestru</span>
+  </button>
+
+  <button class="btn btn-secondary" id="btnCancelEdit" onclick="cancelEdit()" style="display:none">
+    Anuluj edycję
+  </button>
+</div>
+
+<div class="view" id="viewList">
+  <div class="list-header">
+    <div class="list-count" id="listCount">Ładowanie...</div>
+    <button class="refresh-btn" onclick="loadMyRecords()">↻ Odśwież</button>
+  </div>
+  <div id="listContent">
+    <div class="loading-state">⏳ Ładowanie wpisów...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx_C0cuMJAA7Z_vsxvw-LaGl-s81-iI5U5jLMxNRBRV349Z-ukT69xFxC6m1aWUKeTn1Q/exec';
+
+  let currentWorker = localStorage.getItem('mi_worker') || '';
+  let editingId = null;
+
+  function init() {
+    if (!currentWorker) {
+      document.getElementById('workerScreen').classList.add('visible');
+    } else {
+      applyWorker(currentWorker);
+      prefillWorker();
+    }
+    document.getElementById('dataZakupu').value = todayISO();
+  }
+
+  function setWorker(name) {
+    localStorage.setItem('mi_worker', name);
+    currentWorker = name;
+    document.getElementById('workerScreen').classList.remove('visible');
+    applyWorker(name);
+    prefillWorker();
+  }
+
+  function changeWorker() {
+    document.getElementById('workerScreen').classList.add('visible');
+  }
+
+  function applyWorker(name) {
+    document.getElementById('headerWorker').textContent = name;
+  }
+
+  function prefillWorker() {
+    const sel = document.getElementById('pracownik');
+    if (!currentWorker) return;
+    const exists = Array.from(sel.options).some(o => o.value === currentWorker);
+    if (exists) {
+      sel.value = currentWorker;
+      document.getElementById('customPracownikWrap').style.display = 'none';
+    } else {
+      sel.value = '__inna__';
+      document.getElementById('customPracownikWrap').style.display = 'block';
+      document.getElementById('customPracownikInput').value = currentWorker;
+    }
+  }
+
+  function showCustomWorker() {
+    document.getElementById('customWorkerWrap').style.display = 'block';
+    document.getElementById('customWorkerInput').focus();
+  }
+
+  function confirmCustomWorker() {
+    const val = document.getElementById('customWorkerInput').value.trim();
+    if (!val) return;
+    setWorker(val);
+  }
+
+  function handlePracownikChange(sel) {
+    const wrap = document.getElementById('customPracownikWrap');
+    if (sel.value === '__inna__') {
+      wrap.style.display = 'block';
+      document.getElementById('customPracownikInput').focus();
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tabForm').classList.toggle('active', tab === 'form');
+    document.getElementById('tabList').classList.toggle('active', tab === 'list');
+    document.getElementById('viewForm').classList.toggle('active', tab === 'form');
+    document.getElementById('viewList').classList.toggle('active', tab === 'list');
+    if (tab === 'list') loadMyRecords();
+  }
+
+  function resetForm() {
+    editingId = null;
+    document.getElementById('dataZakupu').value = todayISO();
+    document.getElementById('firma').value = '';
+    document.getElementById('imprezaWydarzenie').value = '';
+    document.getElementById('dataWydarzenia').value = '';
+    document.getElementById('kwotaBrutto').value = '';
+    prefillWorker();
+    document.getElementById('editBanner').classList.remove('visible');
+    document.getElementById('submitLabel').textContent = 'Zapisz do rejestru';
+    document.getElementById('btnCancelEdit').style.display = 'none';
+    document.getElementById('editIdDisplay').textContent = '';
+  }
+
+  function cancelEdit() {
+    resetForm();
+    showToast('Edycja anulowana', 'warning');
+  }
+
+  function loadForEdit(record) {
+    editingId = record.id;
+    document.getElementById('dataZakupu').value = datePLtoISO(record.dataZakupu);
+    const editSel = document.getElementById('pracownik');
+    const editExists = Array.from(editSel.options).some(o => o.value === record.pracownik);
+    if (editExists) {
+      editSel.value = record.pracownik;
+      document.getElementById('customPracownikWrap').style.display = 'none';
+    } else {
+      editSel.value = '__inna__';
+      document.getElementById('customPracownikWrap').style.display = 'block';
+      document.getElementById('customPracownikInput').value = record.pracownik;
+    }
+    document.getElementById('firma').value = record.firma;
+    document.getElementById('imprezaWydarzenie').value = record.imprezaWydarzenie;
+    document.getElementById('dataWydarzenia').value = datePLtoISO(record.dataWydarzenia);
+    document.getElementById('kwotaBrutto').value = record.kwotaBrutto;
+    document.getElementById('editBanner').classList.add('visible');
+    document.getElementById('editIdDisplay').textContent = 'ID: ' + record.id;
+    document.getElementById('submitLabel').textContent = 'Zapisz zmiany';
+    document.getElementById('btnCancelEdit').style.display = 'flex';
+    switchTab('form');
+    window.scrollTo(0, 0);
+  }
+
+  async function submitForm() {
+    const btn = document.getElementById('btnSubmit');
+    const dataZakupu = document.getElementById('dataZakupu').value;
+    const selVal = document.getElementById('pracownik').value;
+    const pracownik = selVal === '__inna__' ? document.getElementById('customPracownikInput').value.trim() : selVal;
+    const firma = document.getElementById('firma').value.trim();
+    const impreza = document.getElementById('imprezaWydarzenie').value.trim();
+    const dataWyd = document.getElementById('dataWydarzenia').value;
+    const kwota = document.getElementById('kwotaBrutto').value;
+
+    if (!dataZakupu) { showToast('Podaj datę zakupu', 'error'); return; }
+    if (!pracownik) { showToast('Wybierz pracownika', 'error'); return; }
+    if (!impreza) { showToast('Podaj nazwę imprezy', 'error'); return; }
+    if (!kwota || parseFloat(kwota) <= 0) { showToast('Podaj poprawną kwotę', 'error'); return; }
+
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+      const payload = {
+        action: editingId ? 'edit' : 'add',
+        id: editingId || undefined,
+        dataZakupu: formatDatePL(dataZakupu),
+        pracownik, firma,
+        imprezaWydarzenie: impreza,
+        dataWydarzenia: dataWyd ? formatDatePL(dataWyd) : '',
+        kwotaBrutto: parseFloat(kwota).toFixed(2)
+      };
+
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await resp.json();
+
+      if (result.success) {
+        showToast(editingId ? 'Zaktualizowano!' : 'Zapisano!');
+        resetForm();
+      } else {
+        showToast('Błąd: ' + (result.error || 'nieznany'), 'error');
+      }
+    } catch (err) {
+      showToast('Błąd połączenia', 'error');
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  async function loadMyRecords() {
+    if (!currentWorker) return;
+    document.getElementById('listContent').innerHTML = '<div class="loading-state">⏳ Ładowanie...</div>';
+    document.getElementById('listCount').textContent = 'Ładowanie...';
+
+    try {
+      const url = APPS_SCRIPT_URL + '?action=getByWorker&pracownik=' + encodeURIComponent(currentWorker);
+      const resp = await fetch(url);
+      const result = await resp.json();
+
+      if (!result.success) {
+        document.getElementById('listContent').innerHTML = '<div class="loading-state">Błąd: ' + result.error + '</div>';
+        return;
+      }
+
+      const records = result.records || [];
+      document.getElementById('listCount').textContent = records.length + ' wpisów';
+
+      if (records.length === 0) {
+        document.getElementById('listContent').innerHTML = `
+          <div class="empty-state">
+            <div class="icon">📋</div>
+            <p>Nie masz jeszcze żadnych wpisów.<br>Dodaj pierwszy klikając "Nowy wpis".</p>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('listContent').innerHTML = records.map(r => renderCard(r)).join('');
+    } catch (err) {
+      document.getElementById('listContent').innerHTML = '<div class="loading-state">Błąd połączenia</div>';
+    }
+  }
+
+  function renderCard(r) {
+    const wasEdited = r.ostatniaEdycja && r.ostatniaEdycja.trim() !== '';
+    const editedClass = wasEdited ? ' edited' : '';
+    const kwota = parseFloat(r.kwotaBrutto) || 0;
+    const kwotaStr = kwota.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const metaParts = [];
+    if (r.dataZakupu) metaParts.push(r.dataZakupu);
+    if (r.firma) metaParts.push(r.firma);
+    if (r.dataWydarzenia && r.dataWydarzenia !== 'undefined' && r.dataWydarzenia !== '') {
+      metaParts.push('Wyd: ' + r.dataWydarzenia);
+    }
+    const editedBadge = wasEdited ? `<span class="rc-badge badge-edited">edytowano: ${r.ostatniaEdycja}</span>` : '';
+    return `
+      <div class="record-card${editedClass}" onclick="openRecord('${escHtml(r.id)}')">
+        <div class="rc-top">
+          <div class="rc-event">${escHtml(r.imprezaWydarzenie) || '(bez nazwy)'}</div>
+          <div class="rc-amount">${kwotaStr} zł</div>
+        </div>
+        <div class="rc-meta">${escHtml(metaParts.join(' · '))}</div>
+        <div class="rc-id">${escHtml(r.id)}</div>
+        ${editedBadge}
+        <div class="edit-arrow">›</div>
+      </div>`;
+  }
+
+  async function openRecord(id) {
+    try {
+      const resp = await fetch(APPS_SCRIPT_URL + '?action=getById&id=' + encodeURIComponent(id));
+      const result = await resp.json();
+      if (result.success && result.record) {
+        loadForEdit(result.record);
+      } else {
+        showToast('Nie można załadować rekordu', 'error');
+      }
+    } catch (err) {
+      showToast('Błąd połączenia', 'error');
+    }
+  }
+
+  function todayISO() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function formatDatePL(isoDate) {
+    if (!isoDate) return '';
+    const [y, m, d] = isoDate.split('-');
+    return `${d}.${m}.${y}`;
+  }
+
+  function datePLtoISO(plDate) {
+    if (!plDate || plDate === 'undefined') return '';
+    const m = plDate.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    if (!m) return '';
+    return `${m[3]}-${m[2]}-${m[1]}`;
+  }
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    const icon = type === 'success' ? '✓' : type === 'warning' ? '⚠' : '✗';
+    t.textContent = icon + ' ' + msg;
+    t.className = 'toast ' + type;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  init();
+</script>
+</body>
+</html>
